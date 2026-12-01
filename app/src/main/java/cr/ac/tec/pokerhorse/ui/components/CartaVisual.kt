@@ -1,41 +1,60 @@
 package cr.ac.tec.pokerhorse.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import cr.ac.tec.pokerhorse.core.domain.*
-import cr.ac.tec.pokerhorse.ui.theme.*
+import cr.ac.tec.pokerhorse.R
+import cr.ac.tec.pokerhorse.core.domain.Carta
+import cr.ac.tec.pokerhorse.core.domain.Palo
 
-/** Único punto de sustitución de cartas por sprites pixel art. */
+// Orden de menor a mayor, según Rango.valor (2..14). Referencias estáticas a R.
+private val picas = intArrayOf(
+    R.drawable.card_spades_2, R.drawable.card_spades_3, R.drawable.card_spades_4,
+    R.drawable.card_spades_5, R.drawable.card_spades_6, R.drawable.card_spades_7,
+    R.drawable.card_spades_8, R.drawable.card_spades_9, R.drawable.card_spades_10,
+    R.drawable.card_spades_j, R.drawable.card_spades_q, R.drawable.card_spades_k,
+    R.drawable.card_spades_a,
+)
+private val corazones = intArrayOf(
+    R.drawable.card_hearts_2, R.drawable.card_hearts_3, R.drawable.card_hearts_4,
+    R.drawable.card_hearts_5, R.drawable.card_hearts_6, R.drawable.card_hearts_7,
+    R.drawable.card_hearts_8, R.drawable.card_hearts_9, R.drawable.card_hearts_10,
+    R.drawable.card_hearts_j, R.drawable.card_hearts_q, R.drawable.card_hearts_k,
+    R.drawable.card_hearts_a,
+)
+private val treboles = intArrayOf(
+    R.drawable.card_clubs_2, R.drawable.card_clubs_3, R.drawable.card_clubs_4,
+    R.drawable.card_clubs_5, R.drawable.card_clubs_6, R.drawable.card_clubs_7,
+    R.drawable.card_clubs_8, R.drawable.card_clubs_9, R.drawable.card_clubs_10,
+    R.drawable.card_clubs_j, R.drawable.card_clubs_q, R.drawable.card_clubs_k,
+    R.drawable.card_clubs_a,
+)
+private val diamantes = intArrayOf(
+    R.drawable.card_diamonds_2, R.drawable.card_diamonds_3, R.drawable.card_diamonds_4,
+    R.drawable.card_diamonds_5, R.drawable.card_diamonds_6, R.drawable.card_diamonds_7,
+    R.drawable.card_diamonds_8, R.drawable.card_diamonds_9, R.drawable.card_diamonds_10,
+    R.drawable.card_diamonds_j, R.drawable.card_diamonds_q, R.drawable.card_diamonds_k,
+    R.drawable.card_diamonds_a,
+)
+
+internal fun recursoCarta(carta: Carta?): Int {
+    if (carta == null) return R.drawable.card_back
+    val recursos = when (carta.palo) {
+        Palo.PICA -> picas
+        Palo.CORAZON -> corazones
+        Palo.TREBOL -> treboles
+        Palo.DIAMANTE -> diamantes
+    }
+    return recursos[carta.rango.valor - 2]
+}
+
+/** null significa una carta oculta: no se consulta información privada del motor. */
 @Composable
-fun CartaVisual(carta: Carta?) {
-    val rango = carta?.rango?.let { when (it) {
-        Rango.AS -> "A"; Rango.REY -> "K"; Rango.REINA -> "Q"; Rango.JOTA -> "J"
-        else -> it.valor.toString()
-    } }
-    val palo = when (carta?.palo) {
-        Palo.PICA -> "♠"; Palo.CORAZON -> "♥"; Palo.TREBOL -> "♣"; Palo.DIAMANTE -> "♦"
-        null -> "◆"
-    }
-    val color = if (carta == null) Dorado else if (carta.palo in listOf(Palo.CORAZON, Palo.DIAMANTE)) Rojo else Color(0xFF172C25)
-    val forma = RoundedCornerShape(3.dp)
-    Box(Modifier.size(30.dp, 43.dp).background(if (carta == null) Madera else Marfil, forma)
-        .border(1.dp, Dorado, forma).semantics {
-            contentDescription = carta?.let { "${it.rango.name} de ${it.palo.name}" } ?: "Carta oculta"
-        }, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (rango != null) Text(rango, color = color, fontSize = 12.sp, lineHeight = 13.sp)
-            Text(palo, color = color, fontSize = 15.sp, lineHeight = 16.sp)
-        }
-    }
+fun CartaVisual(carta: Carta?, modifier: Modifier = Modifier.size(30.dp, 45.dp)) {
+    PixelSprite(
+        recurso = recursoCarta(carta),
+        modifier = modifier,
+        descripcion = carta?.let { "${it.rango.name} de ${it.palo.name}" } ?: "Carta oculta"
+    )
 }

@@ -1,6 +1,7 @@
 package cr.ac.tec.pokerhorse.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,7 +9,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import cr.ac.tec.pokerhorse.R
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.VistaJugador
 import cr.ac.tec.pokerhorse.core.engine.VistaVersionada
@@ -28,19 +31,14 @@ fun MesaScreen(version: VistaVersionada, ocupado: Boolean, error: String?,
     actuar: (Long, Accion) -> Unit, siguiente: (Long) -> Unit,
     reintentar: () -> Unit, salir: () -> Unit) {
     val vista = version.vista
-    BoxWithConstraints(Modifier.fillMaxSize().background(Mesa).padding(8.dp)) {
-        val ancho = maxWidth >= 650.dp
-        if (ancho) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                    MesaContenido(vista, columnas = 3)
-                }
-                Column(Modifier.width(220.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                    PanelAcciones(version, ocupado, error, actuar, siguiente, reintentar, salir)
-                }
-            }
+    val escalaFuente = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxSize().background(Fondo)) {
+        val taberna = puedeMostrarTaberna(maxWidth.value, maxHeight.value, escalaFuente)
+        if (taberna) {
+            MesaTaberna(version, ocupado, error, actuar, siguiente, reintentar, salir)
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            // Alternativa accesible: no se comprime el tablero en una pantalla estrecha.
+            Column(Modifier.fillMaxSize().padding(8.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MesaContenido(vista, columnas = 2)
                 PanelAcciones(version, ocupado, error, actuar, siguiente, reintentar, salir)
@@ -50,17 +48,12 @@ fun MesaScreen(version: VistaVersionada, ocupado: Boolean, error: String?,
 }
 
 @Composable
-private fun MesaContenido(vista: VistaJugador, columnas: Int) {
+private fun MesaContenido(vista: VistaJugador, columnas: Int, mostrarPropio: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(vista.variante.titulo(), color = Dorado, style = MaterialTheme.typography.titleLarge)
         Text("${vista.calle.name} · Manos completadas: ${vista.manosCompletadas}")
-        Text("Pozo: ${vista.pozo}", style = MaterialTheme.typography.headlineSmall, color = Dorado)
         Text("Turno: " + (vista.participantes.firstOrNull { it.id == vista.turno }?.nombre ?: "Mano concluida"))
-        if (vista.comunitarias.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                vista.comunitarias.forEach { CartaVisual(it) }
-            }
-        }
+        MesaCentral(vista)
         val rivales = vista.participantes.filter { it.id != vista.jugadorId }
         rivales.chunked(columnas).forEach { grupo ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -68,8 +61,43 @@ private fun MesaContenido(vista: VistaJugador, columnas: Int) {
                 repeat(columnas - grupo.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        vista.participantes.firstOrNull { it.id == vista.jugadorId }?.let {
-            JugadorVisual(it, vista, Modifier.fillMaxWidth())
+        if (mostrarPropio) {
+            vista.participantes.firstOrNull { it.id == vista.jugadorId }?.let {
+                JugadorVisual(it, vista, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** Mesa dibujada por Gabriel: 256 x 128, conservando la proporción 2:1. */
+@Composable
+private fun MesaCentral(vista: VistaJugador) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val anchoMesa = minOf(maxWidth, 340.dp)
+        val anchoCarta = minOf(30.dp, anchoMesa * 0.105f)
+        Box(Modifier.width(anchoMesa).aspectRatio(2f), contentAlignment = Alignment.Center) {
+            PixelSprite(R.drawable.table, Modifier.matchParentSize())
+            Column(
+                Modifier.width(anchoMesa * 0.82f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (vista.pozo > 0) FichaVisual(vista.pozo)
+                    Text("Pozo: ${vista.pozo}", color = Dorado,
+                        style = MaterialTheme.typography.titleSmall)
+                }
+                // En Stud/Razz no se dibuja una fila inventada de comunitarias.
+                if (vista.comunitarias.isNotEmpty()) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        vista.comunitarias.forEach {
+                            CartaVisual(it, Modifier.size(anchoCarta, anchoCarta * 1.5f))
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -110,7 +138,7 @@ private fun PanelAcciones(version: VistaVersionada, ocupado: Boolean, error: Str
     }
 }
 
-private fun etiqueta(accion: Accion, monto: Long?) = when (accion) {
+internal fun etiqueta(accion: Accion, monto: Long?) = when (accion) {
     Accion.Fold -> "Retirarse"
     Accion.Check -> "Pasar"
     Accion.Call -> "Igualar" + (monto?.let { " $it" } ?: "")

@@ -20,7 +20,9 @@ fun PokerApp(vm: PartidaViewModel = viewModel()) {
         if (estado.pantalla == Pantalla.MESA) confirmar = true else vm.menu()
     }
     Surface(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
+        // Reservar recortes físicos y zonas del sistema; la mesa no tiene margen decorativo fijo.
+        val margen = if (estado.pantalla == Pantalla.MESA) 0.dp else 12.dp
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(margen)) {
             when (estado.pantalla) {
                 Pantalla.MENU -> MenuScreen(vm::configurar)
                 Pantalla.CONFIGURACION -> ConfiguracionScreen(
