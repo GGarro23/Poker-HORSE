@@ -2,6 +2,8 @@ package cr.ac.tec.pokerhorse.ui.components
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import cr.ac.tec.pokerhorse.application.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cr.ac.tec.pokerhorse.R
@@ -9,21 +11,29 @@ import cr.ac.tec.pokerhorse.core.domain.JugadorId
 
 internal data class Retrato(val nombre: String, val recurso: Int)
 
-private val retratos = listOf(
-    Retrato("Sir Gabriel", R.drawable.avatar_knight),
-    Retrato("Sir Croak", R.drawable.avatar_frog),
-    Retrato("Björn", R.drawable.avatar_bear),
-    Retrato("Myco", R.drawable.avatar_myco),
-    Retrato("Aldric", R.drawable.avatar_wizard),
-    Retrato("Lady Nails", R.drawable.avatar_cat),
-    Retrato("Elrion", R.drawable.avatar_elf),
-    Retrato("Rootwick", R.drawable.avatar_ent)
+internal fun retratoPersonaje(personaje: Personaje): Retrato = Retrato(
+    personaje.nombre,
+    when (personaje) {
+        Personaje.CABALLERO -> R.drawable.avatar_knight
+        Personaje.RANA -> R.drawable.avatar_frog
+        Personaje.OSO -> R.drawable.avatar_bear
+        Personaje.MYCO -> R.drawable.avatar_myco
+        Personaje.MAGO -> R.drawable.avatar_wizard
+        Personaje.GATA -> R.drawable.avatar_cat
+        Personaje.ELFO -> R.drawable.avatar_elf
+        Personaje.ENT -> R.drawable.avatar_ent
+    }
 )
 
-// En sesión local los IDs 0..7 son estables durante todas las variantes.
-// En LAN se podrá sustituir esta elección visual por un ID de retrato acordado.
 internal fun retratoJugador(id: JugadorId): Retrato =
-    retratos[id.identificador % retratos.size]
+    retratoPersonaje(Personaje.entries[id.identificador % Personaje.entries.size])
+
+/** Contexto visual de la mesa; nunca incluye información privada. */
+internal val LocalPerfilesMesa = staticCompositionLocalOf<PerfilesMesa> { emptyMap() }
+
+@Composable
+internal fun retratoEnMesa(id: JugadorId): Retrato =
+    LocalPerfilesMesa.current[id]?.let { retratoPersonaje(it.personaje) } ?: retratoJugador(id)
 
 internal fun recursoFicha(cantidad: Long): Int = when {
     cantidad >= 500L -> R.drawable.chip_500

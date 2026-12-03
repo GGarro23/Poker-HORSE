@@ -58,3 +58,21 @@ Probar Galaxy S25: inicio, 2–8 jugadores, comandos, rotación de pantalla
 durante turno de bot, manos HORSE (manosPorVariante=1), premios, salida,
 fin de partida y privacidad. No considerar cerrado el hito antes de
 confirmar compilación, instalación y pruebas.
+
+## Menú, personajes y roles LAN
+
+El menú de taberna reutiliza los ocho retratos, cartas, fichas y fuente pixel art.
+Cada humano selecciona su personaje antes de iniciar o unirse. La elección se
+conserva al volver al menú durante la sesión de la aplicación; el nombre del
+jugador sigue siendo independiente. Los bots reciben personajes disponibles,
+y si un invitado se desconecta el bot conserva su personaje.
+
+El protocolo LAN versión 2 incluye `personaje` en `UNIRSE` y `perfiles` públicos
+(id, personaje y bot) en cada `ESTADO`. Ambos dispositivos deben instalar la
+misma versión. La vista privada por jugador sigue intacta; el módulo :core
+no cambia. La interfaz distingue turno propio, humano rival y bot; continuar
+la mano es una acción exclusiva del anfitrión.
+
+Pruebas añadidas: `PerfilMesaTest` e integración ampliada en
+`IntegracionLANTest` (selecciones sincronizadas, privacidad, autoridad y
+reemplazo por bot). Ejecutar las pruebas JVM y de dispositivo antes del cierre.

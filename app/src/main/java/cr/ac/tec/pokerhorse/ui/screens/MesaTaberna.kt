@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import cr.ac.tec.pokerhorse.application.esTurnoBot
 import cr.ac.tec.pokerhorse.R
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.VistaJugador
@@ -217,16 +218,18 @@ private fun JugadorTaberna(
     jugador: VistaParticipante, vista: VistaJugador, puesto: PuestoTaberna,
     escala: Escena, propio: Boolean, compacto: Boolean, abrir: () -> Unit
 ) {
-    val retrato = retratoJugador(jugador.id)
+    val retrato = retratoEnMesa(jugador.id)
+    val perfil = LocalPerfilesMesa.current[jugador.id]
     val turno = jugador.id == vista.turno
     val dealer = jugador.asiento == vista.boton
     val nombre = buildString {
         if (turno) append("▶ ")
-        append(retrato.nombre)
+        append(if (perfil?.bot == false && jugador.nombre != "Jugador") jugador.nombre else retrato.nombre)
     }
     val estado = buildString {
         if (propio) append("Vos · ")
         if (dealer) append("D · ")
+        if (perfil?.bot == true) append("Bot · ")
         append(jugador.estado.nombreCorto())
     }
     val avatar = if (puesto.vertical || !compacto) 48 else 34
@@ -345,15 +348,20 @@ private fun AccionesTaberna(
                     vista.finalizada -> "FIN DE MANO"
                     ocupado -> "PENSANDO..."
                     vista.turno == vista.jugadorId -> "TU TURNO"
-                    else -> "TURNO DE BOT"
+                    LocalPerfilesMesa.current.esTurnoBot(vista.turno) -> "TURNO DE BOT"
+                    else -> "TURNO RIVAL"
                 }, 12.sp * escalaHud, Dorado, maxLines = 2)
                 if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
             }
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (vista.finalizada) {
-                    BotonTaberna("Continuar", Modifier.width(anchoBoton), !ocupado,
-                        Color(0xFF90632F), escalaHud = escalaHud) { siguiente(version.revision) }
+                    if (vista.jugadorId.identificador == 0) {
+                        BotonTaberna("Continuar", Modifier.width(anchoBoton), !ocupado,
+                            Color(0xFF90632F), escalaHud = escalaHud) { siguiente(version.revision) }
+                    } else {
+                        TextoTaberna("Esperando al anfitrión", 12.sp * escalaHud, Dorado, maxLines = 2)
+                    }
                 } else {
                     vista.accionesLegales.forEach { accion ->
                         val color = when (accion) {

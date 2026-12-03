@@ -1,6 +1,6 @@
 package cr.ac.tec.pokerhorse.network
 
-import cr.ac.tec.pokerhorse.application.SesionPartida
+import cr.ac.tec.pokerhorse.application.*
 import cr.ac.tec.pokerhorse.core.bots.BotBasico
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.*
@@ -15,7 +15,8 @@ class AnfitrionLAN(
     private val config: ConfiguracionPartida,
     private val nombre: String,
     private val humanos: Int,
-    puerto: Int = 5000
+    puerto: Int = 5000,
+    personaje: Personaje = Personaje.CABALLERO
 ) : AutoCloseable {
     init { require(humanos in 1..config.cantidadJugadores); require(nombre.isNotBlank()) }
     private val servidor = ServerSocket(puerto)
@@ -24,8 +25,10 @@ class AnfitrionLAN(
     private val lock = Any()
     private val conexiones = ConcurrentHashMap.newKeySet<Socket>()
     private val jugadores = linkedMapOf<JugadorId, Pair<String, CanalLAN>>()
+    private val elecciones = mutableMapOf(JugadorId(0) to personaje)
+    private val perfilesHost = MutableStateFlow<PerfilesMesa>(emptyMap())
     private val bots = mutableMapOf<JugadorId, BotBasico>()
-    private val listo = CompletableDeferred<SesionPartida>()
+    private val listo = CompletableDeferred<SesionConPerfiles>()
     private var autoridad: SesionAutoritativa? = null
     private var estadoHost: MutableStateFlow<VistaVersionada>? = null
     private var cerrado = false
@@ -52,7 +55,7 @@ class AnfitrionLAN(
         synchronized(lock) { iniciarSiCompleta() }
     }
 
-    suspend fun esperarPartida(): SesionPartida = listo.await()
+    suspend fun esperarPartida(): SesionConPerfiles = listo.await()
 
     private fun iniciarSiCompleta() {
         if (cerrado || autoridad != null || jugadores.size != humanos - 1) return
@@ -65,7 +68,9 @@ class AnfitrionLAN(
         for (i in humanos until config.cantidadJugadores) bots[JugadorId(i)] = BotBasico()
         val flujo = MutableStateFlow(a.vista(host))
         estadoHost = flujo
-        listo.complete(object : SesionPartida {
+        perfilesHost.value = asignarPerfiles(config.cantidadJugadores, elecciones)
+        listo.complete(object : SesionConPerfiles {
+            override val perfiles = perfilesHost.asStateFlow()
             override val vista = flujo.asStateFlow()
             override suspend fun aplicar(revision: Long, accion: Accion) =
                 withContext(Dispatchers.IO) { synchronized(lock) { ejecutar(host, revision, accion) } }
@@ -86,7 +91,8 @@ class AnfitrionLAN(
             canal = c
             val saludo = c.recibir() ?: return
             require(saludo.getString("tipo") == "UNIRSE")
-            require(saludo.getInt("version") == 1) { "Protocolo incompatible" }
+            require(saludo.getInt("version") == ProtocoloLAN.VERSION) { "Protocolo incompatible" }
+            val personajeRemoto = Personaje.valueOf(saludo.getString("personaje"))
             val nombreRemoto = saludo.getString("nombre").trim()
             require(nombreRemoto.isNotEmpty() && nombreRemoto.length <= 40)
             socket.soTimeout = 0
@@ -95,6 +101,7 @@ class AnfitrionLAN(
                 val asiento = (1 until humanos).map(::JugadorId).first { it !in jugadores }
                 id = asiento
                 jugadores[asiento] = nombreRemoto to c
+                elecciones[asiento] = personajeRemoto
                 c.enviar(ProtocoloLAN.objeto("tipo" to "BIENVENIDA", "id" to asiento.identificador))
                 iniciarSiCompleta()
             }
@@ -120,7 +127,12 @@ class AnfitrionLAN(
                     jugadores.remove(jugador)
                     if (!cerrado && autoridad != null) {
                         bots[jugador] = BotBasico()
+                        val anterior = perfilesHost.value.getValue(jugador)
+                        perfilesHost.value = perfilesHost.value + (jugador to anterior.copy(bot = true))
+                        publicar()
                         programarBots()
+                    } else if (autoridad == null) {
+                        elecciones.remove(jugador)
                     }
                 }
             }
@@ -140,7 +152,7 @@ class AnfitrionLAN(
         val a = checkNotNull(autoridad)
         estadoHost?.value = a.vista(host)
         jugadores.toList().forEach { (id, par) ->
-            try { par.second.enviar(ProtocoloLAN.vista(a.vista(id))) }
+            try { par.second.enviar(ProtocoloLAN.vista(a.vista(id), perfilesHost.value)) }
             catch (_: Exception) { runCatching { par.second.close() } }
         }
     }

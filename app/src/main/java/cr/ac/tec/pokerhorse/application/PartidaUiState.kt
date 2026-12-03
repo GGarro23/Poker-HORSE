@@ -8,5 +8,6 @@ data class PartidaUiState(
     val pantalla: Pantalla = Pantalla.MENU,
     val mesa: VistaVersionada? = null,
     val procesando: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val perfiles: PerfilesMesa = emptyMap()
 )

@@ -10,11 +10,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cr.ac.tec.pokerhorse.application.Pantalla
 import cr.ac.tec.pokerhorse.ui.screens.*
+import cr.ac.tec.pokerhorse.ui.components.LocalPerfilesMesa
 import cr.ac.tec.pokerhorse.viewmodel.PartidaViewModel
 
 @Composable
 fun PokerApp(vm: PartidaViewModel = viewModel()) {
     val estado by vm.estado.collectAsStateWithLifecycle()
+    val personaje by vm.personaje.collectAsStateWithLifecycle()
     var confirmar by remember { mutableStateOf(false) }
 
     BackHandler(estado.pantalla != Pantalla.MENU) {
@@ -26,7 +28,7 @@ fun PokerApp(vm: PartidaViewModel = viewModel()) {
     }
 
     Surface(Modifier.fillMaxSize()) {
-        val margen = if (estado.pantalla == Pantalla.MESA) 0.dp else 12.dp
+        val margen = if (estado.pantalla in listOf(Pantalla.MESA, Pantalla.MENU)) 0.dp else 12.dp
 
         Box(
             Modifier.fillMaxSize()
@@ -36,7 +38,9 @@ fun PokerApp(vm: PartidaViewModel = viewModel()) {
             when (estado.pantalla) {
                 Pantalla.MENU -> MenuScreen(
                     vm::configurar,
-                    vm::configurarLAN
+                    vm::configurarLAN,
+                    personaje,
+                    vm::elegirPersonaje
                 )
 
                 Pantalla.CONFIGURACION -> ConfiguracionScreen(
@@ -55,15 +59,17 @@ fun PokerApp(vm: PartidaViewModel = viewModel()) {
                 )
 
                 Pantalla.MESA -> estado.mesa?.let {
-                    MesaScreen(
-                        it,
-                        estado.procesando,
-                        estado.error,
-                        vm::actuar,
-                        vm::siguiente,
-                        vm::reintentarBots,
-                        { confirmar = true }
-                    )
+                    CompositionLocalProvider(LocalPerfilesMesa provides estado.perfiles) {
+                        MesaScreen(
+                            it,
+                            estado.procesando,
+                            estado.error,
+                            vm::actuar,
+                            vm::siguiente,
+                            vm::reintentarBots,
+                            { confirmar = true }
+                        )
+                    }
                 }
 
                 Pantalla.FIN -> estado.mesa?.let {

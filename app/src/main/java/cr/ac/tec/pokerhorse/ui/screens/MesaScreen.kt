@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import cr.ac.tec.pokerhorse.application.esTurnoBot
 import cr.ac.tec.pokerhorse.R
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.VistaJugador
@@ -114,10 +115,16 @@ private fun PanelAcciones(version: VistaVersionada, ocupado: Boolean, error: Str
                 val nombre = vista.participantes.firstOrNull { it.id == id }?.nombre ?: id.identificador.toString()
                 Text("$nombre recibe ${premios.sumOf { it.cantidad }} fichas")
             }
-            Button(onClick = { siguiente(version.revision) }, enabled = !ocupado && vista.jugadorId.identificador == 0,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuar") }
+            if (vista.jugadorId.identificador == 0) {
+                Button(onClick = { siguiente(version.revision) }, enabled = !ocupado,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuar") }
+            } else Text("Esperando al anfitrión")
         } else {
-            Text(if (vista.turno == vista.jugadorId) "Tu turno" else "Turno de otro jugador",
+            Text(when {
+                vista.turno == vista.jugadorId -> "Tu turno"
+                LocalPerfilesMesa.current.esTurnoBot(vista.turno) -> "Turno de bot"
+                else -> "Turno de otro jugador"
+            },
                 style = MaterialTheme.typography.titleMedium)
             vista.accionesLegales.forEach { accion ->
                 Button(onClick = { actuar(version.revision, accion) },

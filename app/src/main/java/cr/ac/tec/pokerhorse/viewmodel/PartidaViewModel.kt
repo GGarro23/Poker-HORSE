@@ -16,24 +16,23 @@ class PartidaViewModel : ViewModel() {
     private var operacion: Job? = null
     private val _estado = MutableStateFlow(PartidaUiState())
     val estado = _estado.asStateFlow()
+    private val _personaje = MutableStateFlow(Personaje.CABALLERO)
+    val personaje = _personaje.asStateFlow()
+
+    fun elegirPersonaje(personaje: Personaje) { _personaje.value = personaje }
 
     fun configurarLAN() { _estado.value = PartidaUiState(Pantalla.LAN) }
 
     fun configurar() { _estado.value = PartidaUiState(Pantalla.CONFIGURACION) }
 
     fun iniciar(config: ConfiguracionPartida, nombre: String) = ejecutar {
-        val local = withContext(Dispatchers.Default) { SesionLocal.crear(config, nombre) }
-        sesion = local
-        _estado.value = PartidaUiState(Pantalla.MESA, local.vista.value, true)
-        observacion?.cancel()
-        observacion = viewModelScope.launch {
-            local.vista.collect { vista -> _estado.update { it.copy(mesa = vista) } }
-        }
+        val local = withContext(Dispatchers.Default) { SesionLocal.crear(config, nombre, personaje = _personaje.value) }
+        instalar(local)
         withContext(Dispatchers.Default) { local.avanzarAutomaticos() }
     }
 
     fun alojar(config: ConfiguracionPartida, nombre: String, humanos: Int) = ejecutar {
-        val host = withContext(Dispatchers.IO) { AnfitrionLAN(config, nombre, humanos) }
+        val host = withContext(Dispatchers.IO) { AnfitrionLAN(config, nombre, humanos, personaje = _personaje.value) }
         recursoLAN = host
         try {
             instalar(withTimeout(120000) { host.esperarPartida() })
@@ -46,7 +45,7 @@ class PartidaViewModel : ViewModel() {
     }
 
     fun unir(ip: String, nombre: String) = ejecutar {
-        val remota = SesionRemotaLAN.conectar(ip, nombre)
+        val remota = SesionRemotaLAN.conectar(ip, nombre, personaje = _personaje.value)
         recursoLAN = remota
         instalar(remota)
         viewModelScope.launch {
@@ -56,12 +55,13 @@ class PartidaViewModel : ViewModel() {
         }
     }
 
-    private fun instalar(actual: SesionPartida) {
+    private fun instalar(actual: SesionConPerfiles) {
         sesion = actual
-        _estado.value = PartidaUiState(Pantalla.MESA, actual.vista.value, true)
+        _estado.value = PartidaUiState(Pantalla.MESA, actual.vista.value, true, perfiles = actual.perfiles.value)
         observacion?.cancel()
         observacion = viewModelScope.launch {
-            actual.vista.collect { v -> _estado.update { it.copy(mesa = v) } }
+            combine(actual.vista, actual.perfiles) { v, perfiles -> v to perfiles }
+                .collect { (v, perfiles) -> _estado.update { it.copy(mesa = v, perfiles = perfiles) } }
         }
     }
 

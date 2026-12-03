@@ -13,8 +13,10 @@ class SesionLocal private constructor(
     private val autoridad: SesionAutoritativa,
     private val humano: JugadorId,
     private val bots: Map<JugadorId, EstrategiaDeBot>,
-    private val pausaBot: Long
-) : SesionPartida {
+    private val pausaBot: Long,
+    perfilesIniciales: PerfilesMesa
+) : SesionConPerfiles {
+    override val perfiles = MutableStateFlow(perfilesIniciales).asStateFlow()
     private val _vista = MutableStateFlow(autoridad.vista(humano))
     override val vista = _vista.asStateFlow()
 
@@ -40,13 +42,15 @@ class SesionLocal private constructor(
     }
 
     companion object {
-        fun crear(config: ConfiguracionPartida, nombre: String, pausaBot: Long = 300): SesionLocal {
+        fun crear(config: ConfiguracionPartida, nombre: String, pausaBot: Long = 300,
+                  personaje: Personaje = Personaje.CABALLERO): SesionLocal {
             val humano = JugadorId(0)
             val motor = MotorDeJuego()
             val nombres = listOf(nombre) + (1 until config.cantidadJugadores).map { "Bot $it" }
             val autoridad = SesionAutoritativa(motor, motor.iniciar(config, nombres), humano)
             val bots = (1 until config.cantidadJugadores).associate { JugadorId(it) to BotBasico() }
-            return SesionLocal(autoridad, humano, bots, pausaBot)
+            return SesionLocal(autoridad, humano, bots, pausaBot,
+                asignarPerfiles(config.cantidadJugadores, mapOf(humano to personaje)))
         }
     }
 }

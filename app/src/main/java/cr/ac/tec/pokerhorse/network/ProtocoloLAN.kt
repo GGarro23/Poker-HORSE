@@ -1,11 +1,19 @@
 package cr.ac.tec.pokerhorse.network
 
+import cr.ac.tec.pokerhorse.application.*
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.*
 import org.json.JSONArray
 import org.json.JSONObject
 
 internal object ProtocoloLAN {
+    const val VERSION = 2
+
+    fun perfiles(j: JSONObject): PerfilesMesa = j.getJSONArray("perfiles").lista { p ->
+        JugadorId(p.getInt("id")) to PerfilJugador(
+            Personaje.valueOf(p.getString("personaje")), p.getBoolean("bot"))
+    }.toMap()
+
     fun objeto(vararg pares: Pair<String, Any?>) = JSONObject().apply {
         pares.forEach { (k,v) -> put(k, v ?: JSONObject.NULL) }
     }
@@ -32,9 +40,11 @@ internal object ProtocoloLAN {
     }
     private fun carta(c: Carta) = objeto("palo" to c.palo.name, "rango" to c.rango.name)
     private fun carta(j: JSONObject) = Carta(Palo.valueOf(j.getString("palo")), Rango.valueOf(j.getString("rango")))
-    fun vista(v: VistaVersionada): JSONObject = with(v.vista) {
+    fun vista(v: VistaVersionada, perfiles: PerfilesMesa = emptyMap()): JSONObject = with(v.vista) {
         objeto("tipo" to "ESTADO", "revision" to v.revision, "id" to jugadorId.identificador,
-            "variante" to variante.name, "calle" to calle.name, "boton" to boton.posicion,
+            "perfiles" to arreglo(perfiles.entries) { (id, perfil) ->
+                objeto("id" to id.identificador, "personaje" to perfil.personaje.name, "bot" to perfil.bot)
+            }, "variante" to variante.name, "calle" to calle.name, "boton" to boton.posicion,
             "turno" to turno?.identificador, "pozo" to pozo,
             "participantes" to arreglo(participantes) { p ->
                 objeto("id" to p.id.identificador, "nombre" to p.nombre, "asiento" to p.asiento.posicion,

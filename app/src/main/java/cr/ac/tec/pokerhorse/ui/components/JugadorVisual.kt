@@ -44,7 +44,7 @@ fun JugadorVisual(
 private fun JugadorDatos(jugador: VistaParticipante, vista: VistaJugador, modifier: Modifier = Modifier) {
     val propio = jugador.id == vista.jugadorId
     val turno = jugador.id == vista.turno
-    val retrato = retratoJugador(jugador.id)
+    val retrato = retratoEnMesa(jugador.id)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
