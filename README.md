@@ -70,8 +70,9 @@ Run instrumented tests on a connected device before delivery:
 ```
 
 The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
-See docs/REGISTRO_PRUEBAS.md for recorded evidence; newly added tests
-must be executed on the final commit before claiming a passing result.
+The JVM test and debug APK build command succeeded locally on `4a6e030e`.
+Instrumented tests and physical verification of this revision remain pending.
+See docs/REGISTRO_PRUEBAS.md for evidence and test counts.
 
 ## Documentation
 

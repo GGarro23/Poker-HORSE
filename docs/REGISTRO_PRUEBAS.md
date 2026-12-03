@@ -226,9 +226,9 @@ Conteo estático de anotaciones @Test tras estas correcciones:
 - 4 instrumentadas.
 - Total declarado: 223.
 
-Estado de ejecución: pendientes las pruebas de esta versión. Este entorno
-de revisión no dispone de Gradle, compilador Kotlin ni Android SDK. No se
-registran resultados de éxito inexistentes.
+Estado inicial: la revisión estática no pudo ejecutar Gradle. La
+validación local comunicada posteriormente por el propietario se registra
+más abajo.
 
 Comandos de validación local:
 
@@ -242,3 +242,24 @@ turno de bot/humano manteniendo la partida, revelar únicamente las cartas de
 contendientes al showdown, premios alta/baja, desconexión de invitado y fin
 de partida sincronizado. Instalar APK del mismo protocolo v3 en ambos
 teléfonos. Registrar los XML/resultados y commit probado antes del cierre.
+
+### Validación local — 03-12-2026
+
+Commit de código validado: `4a6e030e8e508ffac6ad044b003f86d5fa92853b`.
+
+Primera ejecución: error de compilación de pruebas por importación ausente
+de TipoPremio en CalculadorDeBotesTest; corregido en `4a6e030e`.
+
+Comando ejecutado por Gabriel en Linux Mint:
+
+```bash
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+```
+
+- Resultado comunicado: BUILD SUCCESSFUL en 12 s.
+- 47 tareas: 9 ejecutadas, 38 actualizadas (up-to-date).
+- Caché de configuración reutilizada.
+- Los objetivos de pruebas JVM y compilación del APK finalizaron sin error.
+- Conteo de casos ejecutados y omitidos: pendiente de cotejar los XML;
+  no se afirma que las 223 pruebas se reejecutaran.
+- Pruebas instrumentadas y comprobación física de esta revisión: pendientes.

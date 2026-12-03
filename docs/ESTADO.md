@@ -106,11 +106,12 @@ Rama de estabilización: `feature/implementacion-final`, a partir de
 - [x] Regla de media apuesta de fixed-limit, completado de all-in corto y
   reapertura acumulada por jugador.
 - [x] Pruebas nuevas de regresión escritas y documentación actualizada.
-- [ ] Ejecutar la compilación y pruebas del commit final en Android Studio/CLI.
+- [x] Compilación del APK y objetivos de pruebas JVM exitosos en CLI,
+  confirmados por Gabriel en `4a6e030e` (BUILD SUCCESSFUL, 12 s).
 - [ ] Verificar la rotación física durante partida local y LAN; actualizar
   ambos APK (protocolo 3), probar fin sincronizado y showdown.
 - [ ] Ratificar los resultados de pruebas finales e integrar a main.
 
 Los estados anteriores de este documento son históricos; este apartado
-describe la implementación final. No se certifica ejecución de pruebas nuevas
-sin sus informes reales.
+describe la implementación final. El resultado de Gradle fue comunicado por el propietario; queda pendiente
+cotejar el conteo XML y ejecutar las pruebas instrumentadas.
