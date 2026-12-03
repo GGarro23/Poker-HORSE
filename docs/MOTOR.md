@@ -11,7 +11,8 @@ Rama: feature/motor-de-juego.
 - GestorApuestas: consulta acciones legales y aplica aportes.
 - CalculadorDeBotes: devuelve excedentes, construye capas y liquida por modalidad.
 - MotorDeJuego: valida actor, avanza calles, liquida manos y rota variantes.
-- VistaJugador: proyección que excluye mazo y cartas privadas ajenas.
+- VistaJugador: proyección que excluye el mazo y las cartas privadas ajenas
+  mientras estén ocultas; en showdown revela solo las manos contendientes.
 - EstrategiaDeBot y BotBasico: eligen una acción de la vista.
 - SesionAutoritativa: acceso sincronizado, revisión incremental, comandos
   con identity proveniente del transporte y vistas filtradas.
@@ -48,3 +49,15 @@ Comando de regresión:
 
 Compilación y regresión local confirmadas. Políticas pendientes: REGLAS.md y DECISIONES.md.
 No se ha integrado a main.
+
+## Correcciones de cierre
+
+La rama final conserva el motor y los contratos de variantes.
+Se añadió el indicador terminal en EstadoMotor/VistaJugador, revelación
+controlada en showdown, metadato TipoPremio en la liquidación y
+referenciaCompleta para aplicar media apuesta en GestorApuestas.
+La validación del actor, la evaluación polimórfica y los botes secundarios
+siguen en :core; el cliente no calcula resultados.
+
+Pruebas de regresión adicionales en MotorDeJuegoTest, VistaJugadorTest y
+CalculadorDeBotesTest; consultar REGISTRO_PRUEBAS.md para su ejecución.

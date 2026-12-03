@@ -45,6 +45,7 @@ private fun JugadorDatos(jugador: VistaParticipante, vista: VistaJugador, modifi
     val propio = jugador.id == vista.jugadorId
     val turno = jugador.id == vista.turno
     val retrato = retratoEnMesa(jugador.id)
+    val nombre = nombreEnMesa(jugador)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -54,7 +55,7 @@ private fun JugadorDatos(jugador: VistaParticipante, vista: VistaJugador, modifi
             Column(Modifier.weight(1f)) {
                 Text(buildString {
                     if (turno) append("▶ ")
-                    append(jugador.nombre)
+                    append(nombre)
                     if (propio) append(" (vos)")
                     if (jugador.asiento == vista.boton) append(" · D")
                 }, color = if (turno) Dorado else Marfil, style = MaterialTheme.typography.titleSmall)
@@ -70,12 +71,14 @@ private fun JugadorDatos(jugador: VistaParticipante, vista: VistaJugador, modifi
         }
         Text("Aporte: ${jugador.aporteCalle} · Total: ${jugador.aporteTotal}",
             style = MaterialTheme.typography.bodySmall)
-        Text(when (jugador.estado) {
+        val estado = when (jugador.estado) {
             EstadoJugador.ACTIVO -> "Activo"
             EstadoJugador.RETIRADO -> "Retirado"
             EstadoJugador.ALL_IN -> "All-in"
             null -> "Fuera de mano"
-        }, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(if (LocalPerfilesMesa.current[jugador.id]?.bot == true) "Bot · $estado" else estado,
+            style = MaterialTheme.typography.bodySmall)
     }
 }
 

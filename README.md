@@ -11,6 +11,10 @@ and Jetpack Compose, with a retro pixel art aesthetic.
 - S — Seven Card Stud
 - E — Stud Eight-or-Better
 
+Play locally against bots or over LAN with humans and bots (2–8 seats).
+Connect devices to the same Wi-Fi/hotspot and enter the host's displayed IP.
+All devices must use the same APK (LAN protocol v3). Virtual chips only.
+
 ## Architecture
 
 The project consists of two independent responsibilities:
@@ -39,7 +43,7 @@ The Android application depends on core, never the reverse.
 ## Build
 
 ```bash
-./gradlew :core:test :app:assembleDebug
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
 ## Install
@@ -53,8 +57,21 @@ adb devices
 
 ## Development status
 
-Infrastructure established.
-Domain model and game engine pending implementation.
+Five HORSE strategies, fixed-limit betting, side pots, bots, local play,
+authoritative LAN multiplayer and responsive Compose UI are implemented.
+Showdown exposes only contenders' cards and identifies high/low awards.
+The end of the game is published to all participants.
+
+The final stabilization branch is **feature/implementacion-final**.
+Run instrumented tests on a connected device before delivery:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+See docs/REGISTRO_PRUEBAS.md for recorded evidence; newly added tests
+must be executed on the final commit before claiming a passing result.
 
 ## Documentation
 

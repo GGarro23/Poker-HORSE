@@ -222,3 +222,22 @@ ratificación por 00. No modifica las firmas del dominio ni de variantes.
 - La red no debe serializar EstadoMotor ni EstadoMano. Los bots consumen
   VistaJugador y todas sus propuestas pasan por MotorDeJuego.aplicar.
 - Políticas de all-in corto, fichas impares y rotación: ver REGLAS.md.
+
+## D-015 — Cierre de fixed-limit y showdown
+
+Estado: implementado; ejecución de regresiones pendiente.
+La referencia de una apertura o subida no se mueve ante un all-in inferior
+a media apuesta. Se contabiliza/reabre desde media apuesta (incluida
+acumulación evaluada por jugador); se mantiene el límite de tres subidas.
+Los premios se etiquetan por alta, baja o bote sin disputa. En showdown se
+publican las cartas de jugadores no retirados, nunca el mazo.
+
+## D-016 — Fin de partida y adaptación móvil
+
+Estado: implementado; validación final en dispositivo pendiente.
+La autoridad incluye showdown y partidaFinalizada en VistaJugador y
+TipoPremio en cada PremioBote. Protocolo LAN v3. La UI observa el estado
+terminal sin ejecutar comandos adicionales ni calcular ganadores.
+El manifiesto permite ambas orientaciones y la UI usa su diseño adaptable.
+La rama feature/implementacion-final conserva intacta la versión LAN
+anterior para facilitar revisión y reversión.

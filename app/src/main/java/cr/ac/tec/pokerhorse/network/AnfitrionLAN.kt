@@ -16,7 +16,8 @@ class AnfitrionLAN(
     private val nombre: String,
     private val humanos: Int,
     puerto: Int = 5000,
-    personaje: Personaje = Personaje.CABALLERO
+    personaje: Personaje = Personaje.CABALLERO,
+    private val mazoInicial: Mazo? = null
 ) : AutoCloseable {
     init { require(humanos in 1..config.cantidadJugadores); require(nombre.isNotBlank()) }
     private val servidor = ServerSocket(puerto)
@@ -63,7 +64,10 @@ class AnfitrionLAN(
             jugadores[JugadorId(it)]?.first ?: "Bot $it"
         }
         val motor = MotorDeJuego()
-        val a = SesionAutoritativa(motor, motor.iniciar(config, nombres), host)
+        // Inyección opcional de mazo para pruebas reproducibles de extremo a extremo.
+        val inicial = mazoInicial?.let { motor.iniciar(config, nombres, it) }
+            ?: motor.iniciar(config, nombres)
+        val a = SesionAutoritativa(motor, inicial, host)
         autoridad = a
         for (i in humanos until config.cantidadJugadores) bots[JugadorId(i)] = BotBasico()
         val flujo = MutableStateFlow(a.vista(host))

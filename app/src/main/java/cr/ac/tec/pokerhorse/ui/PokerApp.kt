@@ -73,7 +73,9 @@ fun PokerApp(vm: PartidaViewModel = viewModel()) {
                 }
 
                 Pantalla.FIN -> estado.mesa?.let {
-                    FinScreen(it.vista, vm::menu)
+                    CompositionLocalProvider(LocalPerfilesMesa provides estado.perfiles) {
+                        FinScreen(it.vista, vm::menu)
+                    }
                 }
             }
         }

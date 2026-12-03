@@ -10,6 +10,8 @@ class EstadoMotor internal constructor(
 ) {
     val mano: EstadoMano get() = partida.manoActual
     val finalizada: Boolean get() = resultado != null
+    val partidaFinalizada: Boolean get() =
+        finalizada && mano.obtenerJugadores().count { it.fichas > 0L } < 2
 }
 
 internal data class RondaApuestas(
@@ -19,10 +21,19 @@ internal data class RondaApuestas(
     val objetivo: Long,
     val incrementos: Set<Long>,
     val abierta: Boolean,
-    val maximoAumentos: Int
+    val maximoAumentos: Int,
+    // Último objetivo que cuenta como apertura o aumento; no se desplaza
+    // por un all-in inferior a media apuesta.
+    val referenciaCompleta: Long = if (abierta) objetivo else 0L
 )
 
-data class PremioBote(val jugadorId: JugadorId, val cantidad: Long)
+enum class TipoPremio { ALTA, BAJA, SIN_DISPUTA }
+
+data class PremioBote(
+    val jugadorId: JugadorId,
+    val cantidad: Long,
+    val tipo: TipoPremio = TipoPremio.SIN_DISPUTA
+)
 
 class ResultadoMano internal constructor(premios: List<PremioBote>) {
     private val premiosInternos = premios.toList()

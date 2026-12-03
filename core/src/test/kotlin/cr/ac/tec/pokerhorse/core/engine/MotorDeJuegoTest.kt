@@ -90,6 +90,9 @@ class MotorDeJuegoTest {
             cr.ac.tec.pokerhorse.core.variants.TexasHoldem, 0)
         estado = avanzar(estado, Accion.Call)
         estado = avanzar(estado, Accion.AllIn)
+        // La subida incompleta no desplaza la referencia de 20.
+        assertTrue(Accion.Raise(40L) in motor.accionesLegales(estado))
+        assertFalse(Accion.Raise(45L) in motor.accionesLegales(estado))
         estado = avanzar(estado, Accion.Call)
         assertEquals(JugadorId(0), estado.mano.turno)
         assertFalse(motor.accionesLegales(estado).any { it is Accion.Raise })
@@ -97,5 +100,73 @@ class MotorDeJuegoTest {
         estado = avanzar(estado, Accion.Call)
         assertEquals(Calle.FLOP, estado.mano.calle)
         assertEquals(75L, estado.mano.pozo)
+    }
+
+    private fun iniciarConPilas(pilas: List<Long>): EstadoMotor {
+        val config = ConfiguracionPartida(cantidadJugadores = pilas.size)
+        val jugadores = pilas.mapIndexed { i, fichas ->
+            Jugador(JugadorId(i), "J$i", Asiento(i), fichas)
+        }
+        return InicioMano().iniciar(config, jugadores, Asiento(0), Mazo.crear(),
+            cr.ac.tec.pokerhorse.core.variants.TexasHoldem, 0)
+    }
+
+    @Test fun mediaApuestaAllInReabreAccionYCuentaComoAumento() {
+        var estado = iniciarConPilas(listOf(1000L, 30L, 1970L))
+        estado = avanzar(estado, Accion.Call)
+        estado = avanzar(estado, Accion.AllIn) // de 20 a 30: exactamente media apuesta
+        assertEquals(1, estado.mano.aumentosCalle)
+        assertTrue(Accion.Raise(50L) in motor.accionesLegales(estado))
+        estado = avanzar(estado, Accion.Call)
+        assertEquals(JugadorId(0), estado.mano.turno)
+        assertTrue(Accion.Raise(50L) in motor.accionesLegales(estado))
+        estado = avanzar(estado, Accion.Raise(50L))
+        assertEquals(2, estado.mano.aumentosCalle)
+        assertEquals(3000L, estado.mano.totalFichas)
+    }
+
+    @Test fun allInAcumuladosReabrenSoloAlJugadorQueEnfrentaMediaApuesta() {
+        var estado = iniciarConPilas(listOf(1000L, 30L, 2944L, 1000L, 26L))
+        assertEquals(JugadorId(3), estado.mano.turno)
+        estado = avanzar(estado, Accion.Call)    // J3 iguala 20
+        estado = avanzar(estado, Accion.AllIn)   // J4 sube a 26 (< media)
+        estado = avanzar(estado, Accion.Call)    // J0 iguala 26
+        estado = avanzar(estado, Accion.AllIn)   // J1 sube a 30 (acumulado 10)
+        estado = avanzar(estado, Accion.Call)    // J2 iguala 30
+        assertEquals(1, estado.mano.aumentosCalle)
+        assertEquals(JugadorId(3), estado.mano.turno)
+        assertTrue(Accion.Raise(50L) in motor.accionesLegales(estado))
+        estado = avanzar(estado, Accion.Call)
+        assertEquals(JugadorId(0), estado.mano.turno)
+        assertFalse(motor.accionesLegales(estado).any { it is Accion.Raise })
+        assertEquals(5000L, estado.mano.totalFichas)
+    }
+
+    @Test fun aperturaAllInCortaSeCompletaALaApuestaBase() {
+        var estado = iniciarConPilas(listOf(1000L, 25L, 1975L))
+        estado = avanzar(estado, Accion.Call)
+        estado = avanzar(estado, Accion.Call)
+        estado = avanzar(estado, Accion.Check)
+        assertEquals(Calle.FLOP, estado.mano.calle)
+        assertEquals(JugadorId(1), estado.mano.turno)
+        estado = avanzar(estado, Accion.AllIn)   // quedan 5 fichas
+        assertTrue(Accion.Raise(20L) in motor.accionesLegales(estado))
+        assertFalse(Accion.Raise(25L) in motor.accionesLegales(estado))
+        estado = avanzar(estado, Accion.Raise(20L))
+        assertEquals(0, estado.mano.aumentosCalle)
+        assertEquals(20L, estado.mano.apuestaVigente)
+        assertEquals(3000L, estado.mano.totalFichas)
+    }
+
+    @Test fun aperturaAllInDesdeMediaApuestaPermiteSubidaCompleta() {
+        var estado = iniciarConPilas(listOf(1000L, 30L, 1970L))
+        estado = avanzar(estado, Accion.Call)
+        estado = avanzar(estado, Accion.Call)
+        estado = avanzar(estado, Accion.Check)
+        assertEquals(Calle.FLOP, estado.mano.calle)
+        estado = avanzar(estado, Accion.AllIn) // apertura de 10, umbral exacto
+        assertTrue(Accion.Raise(30L) in motor.accionesLegales(estado))
+        assertFalse(Accion.Raise(20L) in motor.accionesLegales(estado))
+        assertEquals(0, estado.mano.aumentosCalle)
     }
 }

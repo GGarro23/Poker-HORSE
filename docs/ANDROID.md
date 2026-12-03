@@ -12,7 +12,7 @@ Rama: feature/android-compose.
   del proceso. Los bots avanzan fuera del hilo principal.
 - SesionPartida define el puerto de cliente, SesionLocal contiene la autoridad
   y publica únicamente VistaVersionada del humano. Los bots reciben su propia
-  VistaJugador y usan comandos versionados. LAN y ranked no implementados.
+  VistaJugador y usan comandos versionados. LAN se implementó después mediante AnfitrionLAN y SesionRemotaLAN; ranked no forma parte del alcance.
 - MesaScreen presenta jugadores, cartas, pozo, aportes, turno, acciones y premios.
   Disposición por ancho disponible, con panel lateral en horizontal.
 - Siguiente mano y fin de partida los decide el motor; rotación automática HORSE.
@@ -67,7 +67,7 @@ conserva al volver al menú durante la sesión de la aplicación; el nombre del
 jugador sigue siendo independiente. Los bots reciben personajes disponibles,
 y si un invitado se desconecta el bot conserva su personaje.
 
-El protocolo LAN versión 2 incluye `personaje` en `UNIRSE` y `perfiles` públicos
+El protocolo LAN versión 2 (histórico) incluye `personaje` en `UNIRSE` y `perfiles` públicos
 (id, personaje y bot) en cada `ESTADO`. Ambos dispositivos deben instalar la
 misma versión. La vista privada por jugador sigue intacta; el módulo :core
 no cambia. La interfaz distingue turno propio, humano rival y bot; continuar
@@ -76,3 +76,28 @@ la mano es una acción exclusiva del anfitrión.
 Pruebas añadidas: `PerfilMesaTest` e integración ampliada en
 `IntegracionLANTest` (selecciones sincronizadas, privacidad, autoridad y
 reemplazo por bot). Ejecutar las pruebas JVM y de dispositivo antes del cierre.
+
+## Estabilización final — 03-12-2026
+
+- El manifiesto no fuerza orientación: la mesa pixel art se utiliza cuando
+  las dimensiones lo permiten y la vista alternativa vertical mantiene
+  los controles legales y el estado del ViewModel.
+- `VistaJugador.showdown` revela manos de contendientes cuando se liquida
+  una mano disputada; un fold no publica cartas privadas.
+- `VistaJugador.partidaFinalizada` distingue fin de mano y de partida.
+  El ViewModel navega a FIN con el estado terminal publicado por la autoridad,
+  tanto en local como en los invitados. Se presenta clasificación,
+  premios de alta/baja y cartas de la última mano si hubo showdown.
+- Los premios incluyen `TipoPremio` y la UI presenta el nombre del personaje
+  y del jugador de manera consistente.
+- Protocolo LAN versión 3: añade showdown, partidaFinalizada y tipo de premio.
+  Instalar el mismo APK en todos los teléfonos. Los clientes antiguos se
+  rechazan como protocolo incompatible.
+- Se añadió prueba instrumentada de manifiesto sin orientación forzada y
+  test LAN determinista de sincronización terminal (mazo inyectado solo
+  para pruebas), además de las regresiones de core.
+
+Validación física pendiente en esta versión: girar vertical/horizontal en
+menú, mesa, pantalla de resultados, partida local y LAN; comprobar que el
+turno, aportes, cartas privadas y conexión se conservan y que el fin de
+partida aparece en anfitrión e invitado.

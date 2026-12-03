@@ -57,11 +57,22 @@ class PartidaViewModel : ViewModel() {
 
     private fun instalar(actual: SesionConPerfiles) {
         sesion = actual
-        _estado.value = PartidaUiState(Pantalla.MESA, actual.vista.value, true, perfiles = actual.perfiles.value)
+        val inicial = actual.vista.value
+        _estado.value = PartidaUiState(
+            if (inicial.vista.partidaFinalizada) Pantalla.FIN else Pantalla.MESA,
+            inicial, true, perfiles = actual.perfiles.value
+        )
         observacion?.cancel()
         observacion = viewModelScope.launch {
             combine(actual.vista, actual.perfiles) { v, perfiles -> v to perfiles }
-                .collect { (v, perfiles) -> _estado.update { it.copy(mesa = v, perfiles = perfiles) } }
+                .collect { (v, perfiles) ->
+                    _estado.update {
+                        it.copy(
+                            pantalla = if (v.vista.partidaFinalizada) Pantalla.FIN else Pantalla.MESA,
+                            mesa = v, perfiles = perfiles
+                        )
+                    }
+                }
         }
     }
 

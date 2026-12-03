@@ -46,4 +46,32 @@ class IntegracionLANTest {
             } finally { remoto.close() }
         } finally { host.close() }
     }
+
+    @Test fun finalDePartidaSeSincronizaConInvitadoYPremios() = runBlocking {
+        val host = AnfitrionLAN(ConfiguracionPartida(cantidadJugadores = 3, fichasIniciales = 20),
+            "Host", 2, 0, Personaje.OSO, mazoInicial = Mazo.crear())
+        try {
+            val remoto = SesionRemotaLAN.conectar("127.0.0.1", "Invitado", host.puerto, Personaje.ELFO)
+            try {
+                val local = withTimeout(5000) { host.esperarPartida() }
+                val h = local.vista.value
+                assertEquals(JugadorId(0), h.vista.turno)
+                assertTrue(local.aplicar(h.revision, Accion.Call) is RespuestaComando.Aceptado)
+                val turnoRemoto = withTimeout(5000) {
+                    remoto.vista.first { it.vista.turno == JugadorId(1) }
+                }
+                assertTrue(remoto.aplicar(turnoRemoto.revision, Accion.Call) is RespuestaComando.Aceptado)
+                val finHost = withTimeout(5000) { local.vista.first { it.vista.partidaFinalizada } }
+                val finRemoto = withTimeout(5000) { remoto.vista.first { it.vista.partidaFinalizada } }
+                assertEquals(finHost.revision, finRemoto.revision)
+                assertEquals(finHost.vista.premios, finRemoto.vista.premios)
+                assertTrue(finRemoto.vista.showdown)
+                assertTrue(finRemoto.vista.participantes.all { it.cartasVisibles.size == 2 })
+                assertEquals(60L, finRemoto.vista.participantes.sumOf { it.fichas })
+                assertTrue(finRemoto.vista.accionesLegales.isEmpty())
+                assertEquals(finRemoto, ProtocoloLAN.vista(ProtocoloLAN.vista(finRemoto,
+                    remoto.perfiles.value)))
+            } finally { remoto.close() }
+        } finally { host.close() }
+    }
 }

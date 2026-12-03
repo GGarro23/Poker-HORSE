@@ -90,3 +90,27 @@ pendientes de ratificación están en REGLAS.md y DECISIONES.md.
 Implementación en feature/android-compose: menú, configuración, sesión local
 autoritativa, ViewModel, mesa adaptable, acciones legales, bots, premios y fin.
 Arte definitivo y validación física pendientes. Ver docs/ANDROID.md.
+
+## Cierre funcional — 03-12-2026
+
+Rama de estabilización: `feature/implementacion-final`, a partir de
+`2261112533cbba0b2702d58706d1d2bc1cadcc2e` (LAN y nuevo ícono).
+
+- [x] Juego local y multijugador LAN (humanos y bots), con evidencia física
+  comunicada por Gabriel: partidas largas, cambios de variante, sustitución
+  de invitada desconectada por bot y fin de partida.
+- [x] Interfaz adaptable sin bloqueo de orientación en el manifiesto.
+- [x] Showdown: manos de contendientes y premios por alta/baja.
+- [x] Fin de partida proyectado en local y LAN; todos los clientes reciben
+  el estado terminal y muestran la clasificación.
+- [x] Regla de media apuesta de fixed-limit, completado de all-in corto y
+  reapertura acumulada por jugador.
+- [x] Pruebas nuevas de regresión escritas y documentación actualizada.
+- [ ] Ejecutar la compilación y pruebas del commit final en Android Studio/CLI.
+- [ ] Verificar la rotación física durante partida local y LAN; actualizar
+  ambos APK (protocolo 3), probar fin sincronizado y showdown.
+- [ ] Ratificar los resultados de pruebas finales e integrar a main.
+
+Los estados anteriores de este documento son históricos; este apartado
+describe la implementación final. No se certifica ejecución de pruebas nuevas
+sin sus informes reales.

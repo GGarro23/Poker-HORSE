@@ -109,7 +109,7 @@ class MotorDeJuego internal constructor(
         if (!estado.finalizada) return ResultadoTransicion.Rechazo(ErrorDominio.ACCION_NO_PERMITIDA)
         val jugadores = estado.mano.obtenerJugadores()
         val vivos = jugadores.filter { it.fichas > 0 }.sortedBy { it.asiento.posicion }
-        if (vivos.size < 2) return ResultadoTransicion.Rechazo(ErrorDominio.PARTIDA_FINALIZADA)
+        if (estado.partidaFinalizada) return ResultadoTransicion.Rechazo(ErrorDominio.PARTIDA_FINALIZADA)
         val boton = (vivos.firstOrNull { it.asiento.posicion > estado.mano.boton.posicion }
             ?: vivos.first()).asiento
         val partida = estado.partida
@@ -124,10 +124,14 @@ class MotorDeJuego internal constructor(
         require(mano.buscarJugador(jugadorId) != null)
         val reglas = obtenerReglas(mano.variante)
         val legales = if (mano.turno == jugadorId) accionesLegales(estado) else emptyList()
+        val showdown = estado.finalizada && mano.contendientes().size > 1
         val participantes = mano.obtenerJugadores().map { jugador ->
             val p = mano.buscarParticipacion(jugador.id)
             val cartas = p?.obtenerCartas().orEmpty()
-            val visibles = reglas.cartasVisibles(cartas)
+            // En showdown se muestran únicamente las manos que llegaron a disputar
+            // el bote. Las cartas privadas de un retirado nunca se publican.
+            val visibles = if (showdown && p != null && p.estado != EstadoJugador.RETIRADO)
+                cartas else reglas.cartasVisibles(cartas)
             VistaParticipante(jugador.id, jugador.nombre, jugador.asiento, jugador.fichas,
                 p?.aporteCalle ?: 0L, p?.aporteTotal ?: 0L, p?.estado,
                 visibles, cartas.size - visibles.size)
@@ -137,6 +141,7 @@ class MotorDeJuego internal constructor(
             mano.obtenerComunitarias(),
             legales,
             estado.finalizada, estado.resultado?.premios.orEmpty(), estado.partida.manosCompletadas,
-            legales.associateWith { apuestas.monto(mano, requireNotNull(estado.ronda), it) })
+            legales.associateWith { apuestas.monto(mano, requireNotNull(estado.ronda), it) },
+            showdown = showdown, partidaFinalizada = estado.partidaFinalizada)
     }
 }

@@ -51,7 +51,10 @@ class CalculadorDeBotesTest {
                 if (propias.single() == cartas[2]) ResultadoEvaluacion(baja = bajo)
                 else ResultadoEvaluacion(alta = alto)
         }
-        val premios = calculador.distribuir(estado, reglas).groupBy { it.jugadorId }
+        val liquidados = calculador.distribuir(estado, reglas)
+        assertEquals(152L, liquidados.filter { it.tipo == TipoPremio.ALTA }.sumOf { it.cantidad })
+        assertEquals(151L, liquidados.filter { it.tipo == TipoPremio.BAJA }.sumOf { it.cantidad })
+        val premios = liquidados.groupBy { it.jugadorId }
             .mapValues { (_, premios) -> premios.sumOf { it.cantidad } }
         assertEquals(mapOf(JugadorId(0) to 76L, JugadorId(1) to 76L, JugadorId(2) to 151L), premios)
     }
@@ -65,5 +68,18 @@ class CalculadorDeBotesTest {
         }
         val premios = calculador.distribuir(origen, reglas).associate { it.jugadorId to it.cantidad }
         assertEquals(mapOf(JugadorId(0) to 151L, JugadorId(1) to 152L), premios)
+    }
+
+    @Test fun hiLoSinBajaCalificadaOtorgaTodoALaAlta() {
+        val estado = mano(listOf(100L, 100L, 100L))
+        val alto = ValorAlto(CategoriaAlta.PAREJA, listOf(10, 7, 5, 2))
+        val reglas = object : ReglasVariante by TexasHoldem {
+            override val modalidad = ModalidadEvaluacion.ALTA_Y_BAJA
+            override fun evaluar(propias: List<Carta>, comunitarias: List<Carta>) =
+                ResultadoEvaluacion(alta = alto)
+        }
+        val premios = calculador.distribuir(estado, reglas)
+        assertEquals(300L, premios.sumOf { it.cantidad })
+        assertTrue(premios.all { it.tipo == TipoPremio.ALTA })
     }
 }

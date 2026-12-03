@@ -1,6 +1,6 @@
 # Reglas HORSE — referencia verificada
 
-Estado: documentación de reglas convencionales para el chat 03; **sin implementación Kotlin todavía**.
+Estado: referencia de reglas convencionales; las actualizaciones de implementación están al final.
 Fecha de verificación: 25 de noviembre de 2026.
 Responsable: 03 — Evaluadores y variantes HORSE.
 
@@ -58,7 +58,7 @@ Reglas de H y O: [R2, R6]. Reglas de R: [R3]. Reglas de S: [R4]. Reglas de E: [R
 
 - Para el bring-in del Stud alto y Stud E, si dos cartas visibles tienen el mismo rango se escoge el palo **menor**; para Razz se escoge el palo **mayor**. Convención de orden creciente: tréboles, diamantes, corazones, picas [R3–R5].
 - El orden del bring-in no equivale al orden para determinar el ganador al showdown: **en el showdown no existe jerarquía de palos**.
-- En Stud con muchos participantes puede faltar mazo para repartir individualmente Seventh Street. La regla de referencia puede colocar una única carta comunitaria excepcional compartida por quienes continúan [R3–R5]. Este caso NO está resuelto aún en la implementación y requiere decisión de arquitectura/configuración antes de codificarlo.
+- En Stud con muchos participantes puede faltar mazo para repartir individualmente Seventh Street. La regla de referencia puede colocar una única carta comunitaria excepcional compartida por quienes continúan [R3–R5]. Este caso quedó implementado mediante la carta compartida excepcional (ver sección 8).
 
 ## 5. Decisiones propias pendientes de aprobación en el chat 00
 
@@ -120,14 +120,46 @@ siguen pendientes. LAN autoritativa; sin ranked obligatorio.
 - Reparto por estrategia, obligaciones forzosas según contrato, actores
   pendientes, límite de tres aumentos completos, cierre y devolución
   del excedente por calle, botes secundarios y reparto por modalidad.
-- Convenciones del motor pendientes de ratificación por 00: all-in corto
-  no reabre la acción salvo que alcance un objetivo completo; el incremento
-  se mide desde el objetivo vigente; se necesita verificar el tratamiento
-  de la regla de media apuesta y acumulación de all-in incompletos.
+- Convención inicial del motor (histórica): solo un incremento completo
+  reabría apuestas. Sustituida por la regla de media apuesta descrita en la
+  sección 10.
 - Ficha impar de split high/low asignada a high; restos de empate asignados
   por orden horario desde el botón. Dinero muerto sin elegibles se integra
   al bote anterior disputable. Confirmar con 00 antes del cierre de reglas.
 - Rotación por manos completadas según configuración; botón avanza al
   siguiente jugador con fichas al iniciar una mano.
 - LAN: el anfitrión es autoridad, conserva mazo y estado; los clientes solo
-  reciben proyecciones de jugador. Transporte y autenticación aún pendientes.
+  reciben proyecciones de jugador. Transporte LAN implementado.
+
+## 10. Estabilización final: fixed-limit y showdown (03-12-2026)
+
+- Un aumento all-in inferior a media apuesta no reabre automáticamente a
+  quien ya igualó. Se mantiene una referencia de la última apertura/subida
+  contabilizada para permitir a un jugador autorizado completar al límite
+  previsto, sin desplazarlo por el importe corto.
+- A partir de media apuesta (entera, redondeada hacia arriba) se contabiliza
+  el aumento y la referencia se actualiza al objetivo efectivo; la siguiente
+  subida es una apuesta completa desde ese objetivo. Se conserva el cap
+  propio del proyecto de tres subidas después de la apertura.
+- Varios all-in cortos pueden acumularse: la reapertura se verifica por
+  jugador según el monto adicional que enfrenta desde su último aporte,
+  no por una habilitación indiscriminada de todos los asientos. Una
+  apuesta/subida completa vuelve a habilitar a los demás activos.
+- En Stud cuarta se conserva la opción de incremento grande cuando se
+  elige un incremento grande completo; el umbral se basa en el menor
+  incremento disponible mientras existan ambas opciones.
+- Un showdown con varios contendientes publica sus cartas; los retirados
+  conservan ocultas sus cartas privadas. Si la mano termina por fold, no
+  hay revelación adicional. Premios por alta, baja o bote sin disputa.
+- Fin de partida: mano liquidada y menos de dos jugadores con fichas.
+  Se comunica mediante la vista, sin que los invitados deban solicitar
+  la siguiente mano.
+
+Referencias para media apuesta y completado:
+- Poker Tournament Directors Association, regla 49-B:
+  https://www.pokertda.com/view-poker-tda-rules/
+- BARGE Rulebook, Limit:
+  https://www.barge.org/rulebook/limit.html
+
+Las políticas de rotación por manos y cap son decisiones del alcance
+académico y no se presentan como las únicas reglas de todas las salas.

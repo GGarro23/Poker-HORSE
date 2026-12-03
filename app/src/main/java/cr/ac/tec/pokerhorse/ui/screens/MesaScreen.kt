@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import cr.ac.tec.pokerhorse.application.esTurnoBot
 import cr.ac.tec.pokerhorse.R
 import cr.ac.tec.pokerhorse.core.domain.*
+import cr.ac.tec.pokerhorse.core.engine.TipoPremio
 import cr.ac.tec.pokerhorse.core.engine.VistaJugador
 import cr.ac.tec.pokerhorse.core.engine.VistaVersionada
 import cr.ac.tec.pokerhorse.ui.components.*
@@ -53,7 +54,8 @@ private fun MesaContenido(vista: VistaJugador, columnas: Int, mostrarPropio: Boo
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(vista.variante.titulo(), color = Dorado, style = MaterialTheme.typography.titleLarge)
         Text("${vista.calle.name} · Manos completadas: ${vista.manosCompletadas}")
-        Text("Turno: " + (vista.participantes.firstOrNull { it.id == vista.turno }?.nombre ?: "Mano concluida"))
+        val actor = vista.participantes.firstOrNull { it.id == vista.turno }
+        Text("Turno: " + (if (actor != null) nombreEnMesa(actor) else "Mano concluida"))
         MesaCentral(vista)
         val rivales = vista.participantes.filter { it.id != vista.jugadorId }
         rivales.chunked(columnas).forEach { grupo ->
@@ -110,11 +112,9 @@ private fun PanelAcciones(version: VistaVersionada, ocupado: Boolean, error: Str
     val vista = version.vista
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (vista.finalizada) {
-            Text("Resultado de la mano", style = MaterialTheme.typography.titleLarge, color = Dorado)
-            vista.premios.groupBy { it.jugadorId }.forEach { (id, premios) ->
-                val nombre = vista.participantes.firstOrNull { it.id == id }?.nombre ?: id.identificador.toString()
-                Text("$nombre recibe ${premios.sumOf { it.cantidad }} fichas")
-            }
+            Text(if (vista.showdown) "Showdown" else "Resultado de la mano",
+                style = MaterialTheme.typography.titleLarge, color = Dorado)
+            PremiosMano(vista)
             if (vista.jugadorId.identificador == 0) {
                 Button(onClick = { siguiente(version.revision) }, enabled = !ocupado,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuar") }
@@ -154,14 +154,51 @@ internal fun etiqueta(accion: Accion, monto: Long?) = when (accion) {
     is Accion.Raise -> "Subir a ${accion.hasta}" + (monto?.let { " (+$it)" } ?: "")
 }
 
+internal fun TipoPremio.etiqueta(): String = when (this) {
+    TipoPremio.ALTA -> "Alta"
+    TipoPremio.BAJA -> "Baja"
+    TipoPremio.SIN_DISPUTA -> "Sin disputa"
+}
+
+@Composable
+private fun PremiosMano(vista: VistaJugador) {
+    vista.premios.groupBy { it.jugadorId to it.tipo }.forEach { (clave, premios) ->
+        val (id, tipo) = clave
+        val jugador = vista.participantes.firstOrNull { it.id == id }
+        val nombre = if (jugador != null) nombreEnMesa(jugador) else id.identificador.toString()
+        Text("$nombre · ${tipo.etiqueta()}: +${premios.sumOf { it.cantidad }} fichas")
+    }
+}
+
 @Composable
 fun FinScreen(vista: VistaJugador, menu: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Fin de partida", style = MaterialTheme.typography.headlineLarge, color = Dorado)
-        vista.participantes.sortedByDescending { it.fichas }.forEach {
-            Text("${it.nombre} · ${it.fichas} fichas")
+        vista.participantes.sortedByDescending { it.fichas }.forEachIndexed { indice, jugador ->
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PixelSprite(retratoEnMesa(jugador.id).recurso, Modifier.size(40.dp))
+                Text("${indice + 1}. ${nombreEnMesa(jugador)} · ${jugador.fichas} fichas",
+                    color = if (indice == 0) Dorado else Marfil)
+            }
         }
         Button(onClick = menu) { Text("Menú principal") }
+        HorizontalDivider()
+        Text("Última mano · ${vista.variante.titulo()}", color = Dorado)
+        PremiosMano(vista)
+        if (vista.showdown) {
+            Text("Showdown", color = Dorado, style = MaterialTheme.typography.titleMedium)
+            if (vista.comunitarias.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    vista.comunitarias.forEach { CartaVisual(it) }
+                }
+            }
+            vista.participantes.filter {
+                it.estado != null && it.estado != EstadoJugador.RETIRADO
+            }.forEach { JugadorVisual(it, vista, Modifier.widthIn(max = 480.dp).fillMaxWidth()) }
+        }
     }
 }

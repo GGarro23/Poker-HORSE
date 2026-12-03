@@ -14,7 +14,7 @@ data class VistaParticipante(
     val cantidadCartasOcultas: Int = 0
 )
 
-/** Proyección sin estado autoritativo, cartas privadas ajenas ni mazo. */
+/** Proyección sin mazo ni cartas privadas ajenas mientras estén ocultas. */
 data class VistaJugador(
     val jugadorId: JugadorId,
     val variante: Variante,
@@ -29,5 +29,7 @@ data class VistaJugador(
     val finalizada: Boolean,
     val premios: List<PremioBote>,
     val manosCompletadas: Long,
-    val montosAcciones: Map<Accion, Long> = emptyMap()
+    val montosAcciones: Map<Accion, Long> = emptyMap(),
+    val showdown: Boolean = false,
+    val partidaFinalizada: Boolean = false
 )

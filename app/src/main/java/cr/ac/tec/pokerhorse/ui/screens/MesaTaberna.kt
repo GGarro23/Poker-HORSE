@@ -168,7 +168,7 @@ internal fun MesaTaberna(
                         TextoTaberna("Manos: ${vista.manosCompletadas}", escala.texto(10))
                     }
                     if (vista.finalizada) ResultadosTaberna(vista,
-                        escala.area(207, 94, 306, 118))
+                        escala.area(270, 104, 180, 100), escala)
                     if (error != null) {
                         Column(
                             escala.area(185, 108, 350, 100)
@@ -222,9 +222,10 @@ private fun JugadorTaberna(
     val perfil = LocalPerfilesMesa.current[jugador.id]
     val turno = jugador.id == vista.turno
     val dealer = jugador.asiento == vista.boton
+    val nombreJugador = nombreEnMesa(jugador)
     val nombre = buildString {
         if (turno) append("▶ ")
-        append(if (perfil?.bot == false && jugador.nombre != "Jugador") jugador.nombre else retrato.nombre)
+        append(nombreJugador)
     }
     val estado = buildString {
         if (propio) append("Vos · ")
@@ -294,16 +295,20 @@ private fun CartasTaberna(
 }
 
 @Composable
-private fun ResultadosTaberna(vista: VistaJugador, modifier: Modifier) {
+private fun ResultadosTaberna(vista: VistaJugador, modifier: Modifier, escala: Escena) {
     Column(modifier.background(Color(0xF01B3027))
-        .border(1.dp, Dorado).padding(8.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        TextoTaberna("RESULTADO", 14.sp, Dorado)
-        vista.premios.groupBy { it.jugadorId }.forEach { (id, premios) ->
-            val nombre = vista.participantes.firstOrNull { it.id == id }?.nombre
-                ?: id.identificador.toString()
-            TextoTaberna("$nombre: +${premios.sumOf { it.cantidad }} fichas", 12.sp,
-                maxLines = 2)
+        .border(1.dp, Dorado).padding(4.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        TextoTaberna(if (vista.showdown) "SHOWDOWN" else "RESULTADO", escala.texto(12), Dorado)
+        if (vista.comunitarias.isNotEmpty()) {
+            CartasTaberna(vista.comunitarias, Modifier.fillMaxWidth().height(escala.d(34)), escala, 20)
+        }
+        vista.premios.groupBy { it.jugadorId to it.tipo }.forEach { (clave, premios) ->
+            val (id, tipo) = clave
+            val jugador = vista.participantes.firstOrNull { it.id == id }
+            val nombre = if (jugador != null) nombreEnMesa(jugador) else id.identificador.toString()
+            TextoTaberna("$nombre · ${tipo.etiqueta()}: +${premios.sumOf { it.cantidad }}",
+                escala.texto(10), maxLines = 3)
         }
     }
 }

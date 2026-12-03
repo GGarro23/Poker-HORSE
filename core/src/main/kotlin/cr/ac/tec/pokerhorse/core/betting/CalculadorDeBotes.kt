@@ -58,18 +58,18 @@ internal class CalculadorDeBotes {
         val orden = (ordenados.filter { it.asiento.posicion > mano.boton.posicion } +
             ordenados.filter { it.asiento.posicion <= mano.boton.posicion }).map { it.id }
         val premios = mutableListOf<PremioBote>()
-        fun repartir(cantidad: Long, ganadores: Set<JugadorId>) {
+        fun repartir(cantidad: Long, ganadores: Set<JugadorId>, tipo: TipoPremio) {
             check(ganadores.isNotEmpty())
             val base = cantidad / ganadores.size
             val resto = cantidad % ganadores.size
             orden.filter { it in ganadores }.forEachIndexed { indice, id ->
                 val monto = base + if (indice.toLong() < resto) 1L else 0L
-                if (monto > 0) premios.add(PremioBote(id, monto))
+                if (monto > 0) premios.add(PremioBote(id, monto, tipo))
             }
         }
         for (bote in construir(mano)) {
             if (bote.elegibles.size == 1) {
-                repartir(bote.cantidad, bote.elegibles)
+                repartir(bote.cantidad, bote.elegibles, TipoPremio.SIN_DISPUTA)
                 continue
             }
             val altas = bote.elegibles.mapNotNull { id -> valores[id]?.alta?.let { id to it } }
@@ -79,13 +79,13 @@ internal class CalculadorDeBotes {
             val ganadoresAlta = altas.filter { it.second == alta }.map { it.first }.toSet()
             val ganadoresBaja = bajas.filter { it.second == baja }.map { it.first }.toSet()
             when (reglas.modalidad) {
-                ModalidadEvaluacion.ALTA -> repartir(bote.cantidad, ganadoresAlta)
-                ModalidadEvaluacion.BAJA -> repartir(bote.cantidad, ganadoresBaja)
+                ModalidadEvaluacion.ALTA -> repartir(bote.cantidad, ganadoresAlta, TipoPremio.ALTA)
+                ModalidadEvaluacion.BAJA -> repartir(bote.cantidad, ganadoresBaja, TipoPremio.BAJA)
                 ModalidadEvaluacion.ALTA_Y_BAJA -> {
-                    if (ganadoresBaja.isEmpty()) repartir(bote.cantidad, ganadoresAlta)
+                    if (ganadoresBaja.isEmpty()) repartir(bote.cantidad, ganadoresAlta, TipoPremio.ALTA)
                     else {
-                        repartir(bote.cantidad / 2 + bote.cantidad % 2, ganadoresAlta)
-                        repartir(bote.cantidad / 2, ganadoresBaja)
+                        repartir(bote.cantidad / 2 + bote.cantidad % 2, ganadoresAlta, TipoPremio.ALTA)
+                        repartir(bote.cantidad / 2, ganadoresBaja, TipoPremio.BAJA)
                     }
                 }
             }

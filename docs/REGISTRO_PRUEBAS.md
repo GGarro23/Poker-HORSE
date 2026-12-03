@@ -203,3 +203,42 @@ Fecha UTC: 2026-11-28T03:55:41Z.
 - Alcance: core; transporte LAN real y aplicación Android pendientes.
 - Las convenciones de reapertura y fichas impares siguen pendientes de
   ratificación en el centro de control (ver REGLAS.md).
+
+## 2026-12-03 — Multijugador y estabilización final
+
+Evidencia física comunicada por el propietario sobre la versión LAN
+anterior (`22611125`): ejecución en teléfonos, selección de personajes,
+rotación de variantes durante partidas largas, hasta 51 manos completadas,
+desconexión de Lady Nails con sustitución por bot y fin de partida. No se
+adjuntan fotos privadas ni se considera esto prueba exhaustiva de las reglas.
+
+La rama `feature/implementacion-final` agrega ocho pruebas de core:
+media apuesta exacta, acumulación y reapertura individual, apertura corta
+y apertura de media apuesta, privacidad en showdown y fold, estado terminal
+para todos y Hi-Lo sin baja calificable. Se refuerzan pruebas de split con
+tipos de premio y objetivos de subida tras all-in corto. Añade dos pruebas
+instrumentadas: manifiesto sin bloqueo de orientación y fin de partida
+sincronizado mediante LAN con mazo determinista.
+
+Conteo estático de anotaciones @Test tras estas correcciones:
+- 204 pruebas de core.
+- 15 pruebas JVM de app.
+- 4 instrumentadas.
+- Total declarado: 223.
+
+Estado de ejecución: pendientes las pruebas de esta versión. Este entorno
+de revisión no dispone de Gradle, compilador Kotlin ni Android SDK. No se
+registran resultados de éxito inexistentes.
+
+Comandos de validación local:
+
+```bash
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug --rerun-tasks
+./gradlew :app:connectedDebugAndroidTest
+```
+
+Comprobar en dispositivo: menu y mesa en vertical/horizontal, rotar en
+turno de bot/humano manteniendo la partida, revelar únicamente las cartas de
+contendientes al showdown, premios alta/baja, desconexión de invitado y fin
+de partida sincronizado. Instalar APK del mismo protocolo v3 en ambos
+teléfonos. Registrar los XML/resultados y commit probado antes del cierre.

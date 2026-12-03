@@ -395,3 +395,21 @@ extensiones de cierre pendientes de validación e integración con 04.
   Las cartas quemadas se extraen del mazo y no se distribuyen.
 - Los tipos son internos a core; no dependen de Android, sockets ni
   serialización. El anfitrión LAN resuelve reglas y resultados.
+
+## Contrato de estabilización final
+
+- EstadoMotor.partidaFinalizada: verdadero solo tras liquidar la mano y
+  cuando hay menos de dos jugadores con fichas.
+- VistaJugador: agrega showdown y partidaFinalizada. Mientras una mano
+  está activa se mantienen las cartas privadas ajenas ocultas. Al resolver
+  un showdown las cartas de los contendientes se incluyen en cartasVisibles;
+  los retirados mantienen privadas sus cartas ocultas.
+- PremioBote: incorpora tipo (TipoPremio.ALTA, BAJA, SIN_DISPUTA).
+  Es metadato de resultado emitido por CalculadorDeBotes; no modifica los
+  montos, la conservación de fichas ni la legalidad de las acciones.
+- RondaApuestas (interno): referenciaCompleta registra el objetivo que
+  cuenta como apertura/incremento. El gestor controla la media apuesta,
+  completados y reapertura individual.
+- Proyección LAN v3 transmite exclusivamente los datos de VistaJugador;
+  nunca el mazo ni EstadoMotor. Fin de partida es visible en todos los
+  asientos sin comandos de los invitados.

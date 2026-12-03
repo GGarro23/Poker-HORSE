@@ -8,10 +8,25 @@ internal class GestorApuestas {
         if (id !in ronda.derechoSubida || mano.activos().size < 2) return emptyList()
         if (ronda.abierta && mano.aumentosCalle >= ronda.maximoAumentos) return emptyList()
         return ronda.incrementos.sorted().mapNotNull { incremento ->
-            if (!ronda.abierta) incremento.takeIf { it > ronda.objetivo }
-            else if (incremento <= Long.MAX_VALUE - ronda.objetivo) ronda.objetivo + incremento
+            val referencia = ronda.referenciaCompleta
+            if (incremento <= Long.MAX_VALUE - referencia)
+                (referencia + incremento).takeIf { it > ronda.objetivo }
             else null
         }
+    }
+
+    /** Media apuesta, redondeada hacia arriba sin desbordar Long. */
+    private fun mediaApuesta(ronda: RondaApuestas): Long =
+        ronda.incrementos.min().let { it / 2 + it % 2 }
+
+    private fun incrementoCompleto(nuevoAporte: Long, ronda: RondaApuestas, objetivos: List<Long>,
+                                   accion: Accion): Boolean {
+        if (nuevoAporte <= ronda.objetivo) return false
+        if (nuevoAporte in objetivos) return true
+        // Un all-in que alcanza media apuesta desde la última apertura/subida
+        // cuenta como aumento; varios all-in cortos pueden acumularse.
+        return accion == Accion.AllIn && objetivos.isNotEmpty() &&
+                nuevoAporte - ronda.referenciaCompleta >= mediaApuesta(ronda)
     }
 
     fun legales(mano: EstadoMano, ronda: RondaApuestas): List<Accion> {
@@ -30,11 +45,11 @@ internal class GestorApuestas {
             }
         }
         // All-in es una llamada corta o una apuesta/subida que no supera
-        // el menor objetivo completo disponible (o coincide con uno legal).
+        // el mayor objetivo completo disponible (incluidas opciones de Stud cuarta).
         val maximo = aporte + jugador.fichas
         if (jugador.fichas > 0 && (jugador.fichas <= deuda ||
                 objetivos.any { it == maximo } ||
-                (objetivos.isNotEmpty() && maximo > ronda.objetivo && maximo < objetivos.min()))) {
+                (objetivos.isNotEmpty() && maximo > ronda.objetivo && maximo < objetivos.max()))) {
             acciones.add(Accion.AllIn)
         }
         return acciones.toList()
@@ -65,7 +80,8 @@ internal class GestorApuestas {
         else participacion.aportarFichas(jugador, monto)
 
         val nuevoAporte = aporte.participacion.aporteCalle
-        val completo = nuevoAporte > ronda.objetivo && nuevoAporte in objetivos(mano, ronda, id)
+        val opciones = objetivos(mano, ronda, id)
+        val completo = incrementoCompleto(nuevoAporte, ronda, opciones, accion)
         val objetivo = maxOf(ronda.objetivo, nuevoAporte)
         val aumentos = mano.aumentosCalle + if (completo && ronda.abierta) 1 else 0
         val actualizado = mano.reconstruir(
@@ -77,12 +93,24 @@ internal class GestorApuestas {
             ((ronda.pendientes - id) + activos.filter {
                 actualizado.buscarParticipacion(it)!!.aporteCalle < objetivo
             }).intersect(activos) - id
-        val derechos = if (completo) activos - id else (if (accion == Accion.Check) ronda.derechoSubida else ronda.derechoSubida - id).intersect(activos)
+        val anteriores = if (accion == Accion.Check) ronda.derechoSubida else ronda.derechoSubida - id
+        // Reapertura individual: quien igualó entre dos all-in cortos puede
+        // enfrentar menos de media apuesta aunque otro jugador enfrente más.
+        val reabiertos = when {
+            nuevoAporte > ronda.objetivo && nuevoAporte in opciones -> activos - id
+            objetivo > ronda.objetivo -> activos.filter { jugadorId ->
+                jugadorId != id &&
+                    objetivo - actualizado.buscarParticipacion(jugadorId)!!.aporteCalle >= mediaApuesta(ronda)
+            }.toSet()
+            else -> emptySet()
+        }
+        val derechos = (anteriores + reabiertos).intersect(activos)
         val incrementos = if (completo && ronda.incrementos.size > 1) {
-            val elegido = if (ronda.abierta) nuevoAporte - ronda.objetivo else nuevoAporte
+            val elegido = nuevoAporte - ronda.referenciaCompleta
             if (elegido == ronda.incrementos.max()) setOf(elegido) else ronda.incrementos
         } else ronda.incrementos
         return actualizado to ronda.copy(pendientes = pendientes, derechoSubida = derechos,
-            objetivo = objetivo, incrementos = incrementos, abierta = ronda.abierta || completo)
+            objetivo = objetivo, incrementos = incrementos, abierta = ronda.abierta || completo,
+            referenciaCompleta = if (completo) objetivo else ronda.referenciaCompleta)
     }
 }

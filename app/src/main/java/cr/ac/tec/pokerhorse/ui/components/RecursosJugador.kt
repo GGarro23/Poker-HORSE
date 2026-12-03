@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cr.ac.tec.pokerhorse.R
 import cr.ac.tec.pokerhorse.core.domain.JugadorId
+import cr.ac.tec.pokerhorse.core.engine.VistaParticipante
 
 internal data class Retrato(val nombre: String, val recurso: Int)
 
@@ -34,6 +35,14 @@ internal val LocalPerfilesMesa = staticCompositionLocalOf<PerfilesMesa> { emptyM
 @Composable
 internal fun retratoEnMesa(id: JugadorId): Retrato =
     LocalPerfilesMesa.current[id]?.let { retratoPersonaje(it.personaje) } ?: retratoJugador(id)
+
+/** Mismo nombre visible en mesa, resultados y clasificación final. */
+@Composable
+internal fun nombreEnMesa(jugador: VistaParticipante): String {
+    val perfil = LocalPerfilesMesa.current[jugador.id]
+    return if (perfil == null || (perfil.bot == false && jugador.nombre != "Jugador"))
+        jugador.nombre else retratoEnMesa(jugador.id).nombre
+}
 
 internal fun recursoFicha(cantidad: Long): Int = when {
     cantidad >= 500L -> R.drawable.chip_500

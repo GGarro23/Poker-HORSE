@@ -16,3 +16,13 @@ Lista interna de objetivos tecnicos.
 
 La evaluacion formal se consulta en la documentacion
 academica correspondiente, mantenida fuera del repositorio.
+
+## Auditoría de cierre — 03-12-2026
+
+La revisión estática de `feature/implementacion-final` identifica evidencia
+de abstracción, invariantes, cinco estrategias polimórficas, composición,
+motor, botes secundarios y UI sin reglas. Se corrigió el bloqueo de
+orientación (requisito explícito de interfaz), el estado terminal LAN,
+showdown y media apuesta. La lista formal de aceptación no se da por
+validada hasta ejecutar la regresión y probar ambas orientaciones físicas.
+La defensa es individual y no puede sustituirse por el número de tests.

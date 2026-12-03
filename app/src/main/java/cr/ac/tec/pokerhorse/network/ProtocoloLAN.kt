@@ -7,7 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object ProtocoloLAN {
-    const val VERSION = 2
+    const val VERSION = 3
 
     fun perfiles(j: JSONObject): PerfilesMesa = j.getJSONArray("perfiles").lista { p ->
         JugadorId(p.getInt("id")) to PerfilJugador(
@@ -53,7 +53,10 @@ internal object ProtocoloLAN {
                     "ocultas" to p.cantidadCartasOcultas)
             }, "propias" to arreglo(propias, ::carta), "comunitarias" to arreglo(comunitarias, ::carta),
             "acciones" to arreglo(accionesLegales, ::accion), "finalizada" to finalizada,
-            "premios" to arreglo(premios) { objeto("id" to it.jugadorId.identificador, "cantidad" to it.cantidad) },
+            "showdown" to showdown, "partidaFinalizada" to partidaFinalizada,
+            "premios" to arreglo(premios) {
+                objeto("id" to it.jugadorId.identificador, "cantidad" to it.cantidad, "tipo" to it.tipo.name)
+            },
             "manos" to manosCompletadas, "montos" to arreglo(montosAcciones.entries) {
                 objeto("accion" to accion(it.key), "monto" to it.value)
             })
@@ -70,9 +73,13 @@ internal object ProtocoloLAN {
         }, propias = j.getJSONArray("propias").lista(::carta),
         comunitarias = j.getJSONArray("comunitarias").lista(::carta),
         accionesLegales = j.getJSONArray("acciones").lista(::accion), finalizada = j.getBoolean("finalizada"),
-        premios = j.getJSONArray("premios").lista { PremioBote(JugadorId(it.getInt("id")), it.getLong("cantidad")) },
+        premios = j.getJSONArray("premios").lista {
+            PremioBote(JugadorId(it.getInt("id")), it.getLong("cantidad"), TipoPremio.valueOf(it.getString("tipo")))
+        },
         manosCompletadas = j.getLong("manos"),
-        montosAcciones = j.getJSONArray("montos").lista { accion(it.getJSONObject("accion")) to it.getLong("monto") }.toMap()
+        montosAcciones = j.getJSONArray("montos").lista { accion(it.getJSONObject("accion")) to it.getLong("monto") }.toMap(),
+        showdown = j.getBoolean("showdown"),
+        partidaFinalizada = j.getBoolean("partidaFinalizada")
     ))
     fun respuesta(id: Long, r: RespuestaComando) = when (r) {
         is RespuestaComando.Aceptado -> objeto("tipo" to "RESPUESTA", "id" to id, "resultado" to "OK", "revision" to r.revision)
