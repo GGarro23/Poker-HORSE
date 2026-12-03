@@ -262,4 +262,21 @@ Comando ejecutado por Gabriel en Linux Mint:
 - Los objetivos de pruebas JVM y compilación del APK finalizaron sin error.
 - Conteo de casos ejecutados y omitidos: pendiente de cotejar los XML;
   no se afirma que las 223 pruebas se reejecutaran.
-- Pruebas instrumentadas y comprobación física de esta revisión: pendientes.
+- Pruebas instrumentadas: sin ejecución confirmada. Validación física
+  comunicada posteriormente, registrada a continuación.
+
+### Validación física de cierre — 03-12-2026
+
+Gabriel confirmó que completó exitosamente las tres verificaciones del
+APK final, compilado después del arreglo de importación en `4a6e030e`:
+
+- Rotar la pantalla durante una partida.
+- Ver las cartas de los contendientes reveladas en el showdown.
+- Confirmar el fin de partida sincronizado por LAN en los teléfonos.
+
+Resultado: las tres comprobaciones manuales fueron reportadas como exitosas.
+Se ratifica el cierre funcional y la integración en main sin cambios de
+código respecto al commit probado. No se recibieron nuevas capturas ni
+informes XML; la ejecución de las cuatro pruebas instrumentadas no se
+considera confirmada. El registro previo de pruebas JVM y compilación se
+mantiene como evidencia de los objetivos Gradle exitosos.

@@ -97,7 +97,7 @@ reemplazo por bot). Ejecutar las pruebas JVM y de dispositivo antes del cierre.
   test LAN determinista de sincronización terminal (mazo inyectado solo
   para pruebas), además de las regresiones de core.
 
-Validación física pendiente en esta versión: girar vertical/horizontal en
-menú, mesa, pantalla de resultados, partida local y LAN; comprobar que el
-turno, aportes, cartas privadas y conexión se conservan y que el fin de
-partida aparece en anfitrión e invitado.
+Validación física final comunicada por Gabriel el 03-12-2026: rotación
+durante una partida, cartas de showdown y fin de partida sincronizado
+por LAN comprobados exitosamente. Las pruebas instrumentadas quedan como
+verificación complementaria pendiente (ver REGISTRO_PRUEBAS.md).

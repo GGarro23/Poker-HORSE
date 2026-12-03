@@ -62,8 +62,9 @@ authoritative LAN multiplayer and responsive Compose UI are implemented.
 Showdown exposes only contenders' cards and identifies high/low awards.
 The end of the game is published to all participants.
 
-The final stabilization branch is **feature/implementacion-final**.
-Run instrumented tests on a connected device before delivery:
+The final implementation is integrated into **main** from
+`feature/implementacion-final`. For additional instrumented regression
+coverage on a connected device, run:
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest
@@ -71,7 +72,9 @@ Run instrumented tests on a connected device before delivery:
 
 The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 The JVM test and debug APK build command succeeded locally on `4a6e030e`.
-Instrumented tests and physical verification of this revision remain pending.
+The owner also reported successful physical tests of rotation during play,
+showdown card visibility, and synchronized LAN game completion.
+Instrumented test execution has not been independently confirmed.
 See docs/REGISTRO_PRUEBAS.md for evidence and test counts.
 
 ## Documentation

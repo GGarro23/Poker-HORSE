@@ -108,10 +108,15 @@ Rama de estabilización: `feature/implementacion-final`, a partir de
 - [x] Pruebas nuevas de regresión escritas y documentación actualizada.
 - [x] Compilación del APK y objetivos de pruebas JVM exitosos en CLI,
   confirmados por Gabriel en `4a6e030e` (BUILD SUCCESSFUL, 12 s).
-- [ ] Verificar la rotación física durante partida local y LAN; actualizar
-  ambos APK (protocolo 3), probar fin sincronizado y showdown.
-- [ ] Ratificar los resultados de pruebas finales e integrar a main.
+- [x] Validación física de las tres comprobaciones finales comunicada por
+  Gabriel: rotación durante partida, cartas reveladas en showdown y fin
+  de partida sincronizado por LAN (APK de la revisión final).
+- [x] Cierre funcional ratificado por el propietario.
+- [ ] Ejecutar pruebas instrumentadas y cotejar conteos de informes XML
+  como complemento de trazabilidad; no bloquean la integración del código
+  ya comprobado en el dispositivo.
 
-Los estados anteriores de este documento son históricos; este apartado
-describe la implementación final. El resultado de Gradle fue comunicado por el propietario; queda pendiente
-cotejar el conteo XML y ejecutar las pruebas instrumentadas.
+Los estados anteriores de este documento son históricos. La versión final
+se integra en main por avance rápido, conservando feature/implementacion-final.
+Las validaciones comunicadas no sustituyen los informes independientes de las
+pruebas instrumentadas ni la defensa académica.
