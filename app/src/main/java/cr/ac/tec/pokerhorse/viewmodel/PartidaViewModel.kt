@@ -5,15 +5,19 @@ import androidx.lifecycle.viewModelScope
 import cr.ac.tec.pokerhorse.application.*
 import cr.ac.tec.pokerhorse.core.domain.*
 import cr.ac.tec.pokerhorse.core.engine.RespuestaComando
+import cr.ac.tec.pokerhorse.network.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 class PartidaViewModel : ViewModel() {
+    private var recursoLAN: AutoCloseable? = null
     private var sesion: SesionPartida? = null
     private var observacion: Job? = null
     private var operacion: Job? = null
     private val _estado = MutableStateFlow(PartidaUiState())
     val estado = _estado.asStateFlow()
+
+    fun configurarLAN() { _estado.value = PartidaUiState(Pantalla.LAN) }
 
     fun configurar() { _estado.value = PartidaUiState(Pantalla.CONFIGURACION) }
 
@@ -26,6 +30,39 @@ class PartidaViewModel : ViewModel() {
             local.vista.collect { vista -> _estado.update { it.copy(mesa = vista) } }
         }
         withContext(Dispatchers.Default) { local.avanzarAutomaticos() }
+    }
+
+    fun alojar(config: ConfiguracionPartida, nombre: String, humanos: Int) = ejecutar {
+        val host = withContext(Dispatchers.IO) { AnfitrionLAN(config, nombre, humanos) }
+        recursoLAN = host
+        try {
+            instalar(withTimeout(120000) { host.esperarPartida() })
+        } catch (e: Exception) {
+            host.close()
+            recursoLAN = null
+            if (e is TimeoutCancellationException) error("No llegaron todos los jugadores")
+            throw e
+        }
+    }
+
+    fun unir(ip: String, nombre: String) = ejecutar {
+        val remota = SesionRemotaLAN.conectar(ip, nombre)
+        recursoLAN = remota
+        instalar(remota)
+        viewModelScope.launch {
+            remota.error.filterNotNull().first().let { mensaje ->
+                if (sesion === remota) _estado.update { it.copy(error = mensaje) }
+            }
+        }
+    }
+
+    private fun instalar(actual: SesionPartida) {
+        sesion = actual
+        _estado.value = PartidaUiState(Pantalla.MESA, actual.vista.value, true)
+        observacion?.cancel()
+        observacion = viewModelScope.launch {
+            actual.vista.collect { v -> _estado.update { it.copy(mesa = v) } }
+        }
     }
 
     fun actuar(revision: Long, accion: Accion) = ejecutar {
@@ -67,8 +104,15 @@ class PartidaViewModel : ViewModel() {
     fun menu() {
         if (_estado.value.procesando) return
         observacion?.cancel()
+        recursoLAN?.close()
+        recursoLAN = null
         sesion = null
         _estado.value = PartidaUiState()
+    }
+
+    override fun onCleared() {
+        recursoLAN?.close()
+        super.onCleared()
     }
 
     private fun ejecutar(bloque: suspend () -> Unit) {

@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import cr.ac.tec.pokerhorse.ui.theme.Dorado
 
 @Composable
-fun MenuScreen(jugar: () -> Unit) {
+fun MenuScreen(jugar: () -> Unit, lan: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text("♠  ♥  ♣  ♦", style = MaterialTheme.typography.headlineMedium, color = Dorado)
@@ -17,6 +17,7 @@ fun MenuScreen(jugar: () -> Unit) {
         Text("H · O · R · S · E", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(24.dp))
         Button(onClick = jugar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Partida local") }
+        Button(onClick = lan) { Text("Multijugador LAN") }
         Text("Un jugador · Bots · Fichas virtuales")
     }
 }

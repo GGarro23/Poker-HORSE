@@ -114,10 +114,10 @@ private fun PanelAcciones(version: VistaVersionada, ocupado: Boolean, error: Str
                 val nombre = vista.participantes.firstOrNull { it.id == id }?.nombre ?: id.identificador.toString()
                 Text("$nombre recibe ${premios.sumOf { it.cantidad }} fichas")
             }
-            Button(onClick = { siguiente(version.revision) }, enabled = !ocupado,
+            Button(onClick = { siguiente(version.revision) }, enabled = !ocupado && vista.jugadorId.identificador == 0,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Continuar") }
         } else {
-            Text(if (vista.turno == vista.jugadorId) "Tu turno" else "Turno de bot",
+            Text(if (vista.turno == vista.jugadorId) "Tu turno" else "Turno de otro jugador",
                 style = MaterialTheme.typography.titleMedium)
             vista.accionesLegales.forEach { accion ->
                 Button(onClick = { actuar(version.revision, accion) },

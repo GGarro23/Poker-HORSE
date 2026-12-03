@@ -2,7 +2,7 @@ package cr.ac.tec.pokerhorse.application
 
 import cr.ac.tec.pokerhorse.core.engine.VistaVersionada
 
-enum class Pantalla { MENU, CONFIGURACION, MESA, FIN }
+enum class Pantalla { MENU, CONFIGURACION, LAN, MESA, FIN }
 
 data class PartidaUiState(
     val pantalla: Pantalla = Pantalla.MENU,
