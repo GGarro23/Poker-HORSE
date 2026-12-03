@@ -1,6 +1,7 @@
 package cr.ac.tec.pokerhorse.core.betting
 
 import cr.ac.tec.pokerhorse.core.domain.*
+import cr.ac.tec.pokerhorse.core.engine.TipoPremio
 import cr.ac.tec.pokerhorse.core.variants.*
 import cr.ac.tec.pokerhorse.core.evaluation.*
 import kotlin.test.*
